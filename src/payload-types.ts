@@ -69,6 +69,7 @@ export interface Config {
   collections: {
     pages: Page;
     posts: Post;
+    sections: Section;
     media: Media;
     categories: Category;
     users: User;
@@ -91,6 +92,7 @@ export interface Config {
   collectionsSelect: {
     pages: PagesSelect<false> | PagesSelect<true>;
     posts: PostsSelect<false> | PostsSelect<true>;
+    sections: SectionsSelect<false> | SectionsSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     categories: CategoriesSelect<false> | CategoriesSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
@@ -211,7 +213,16 @@ export interface Page {
     backgroundColor?: ('brand' | 'navy' | 'white' | 'black' | 'gray' | 'green' | 'orange' | 'red' | 'custom') | null;
     backgroundColorCustom?: string | null;
   };
-  layout: (CallToActionBlock | ContentBlock | MediaBlock | MediaContentBlock | ArchiveBlock | FormBlock)[];
+  layout: (
+    | SectionBlock
+    | ReusableSectionBlock
+    | CallToActionBlock
+    | ContentBlock
+    | MediaBlock
+    | MediaContentBlock
+    | ArchiveBlock
+    | FormBlock
+  )[];
   meta?: {
     title?: string | null;
     /**
@@ -452,56 +463,51 @@ export interface User {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "CallToActionBlock".
+ * via the `definition` "SectionBlock".
  */
-export interface CallToActionBlock {
-  richText?: {
-    root: {
-      type: string;
-      children: {
-        type: any;
-        version: number;
-        [k: string]: unknown;
-      }[];
-      direction: ('ltr' | 'rtl') | null;
-      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
-      indent: number;
-      version: number;
-    };
-    [k: string]: unknown;
-  } | null;
-  links?:
-    | {
-        link: {
-          type?: ('reference' | 'custom') | null;
-          newTab?: boolean | null;
-          reference?:
-            | ({
-                relationTo: 'pages';
-                value: number | Page;
-              } | null)
-            | ({
-                relationTo: 'posts';
-                value: number | Post;
-              } | null);
-          url?: string | null;
-          label: string;
-          /**
-           * Choose how the link should be rendered.
-           */
-          appearance?: ('default' | 'outline') | null;
-          /**
-           * Optional. Leave empty to use the theme color.
-           */
-          color?: ('brand' | 'navy' | 'white' | 'black' | 'gray' | 'green' | 'orange' | 'red' | 'custom') | null;
-          colorCustom?: string | null;
-        };
-        id?: string | null;
-      }[]
-    | null;
+export interface SectionBlock {
+  /**
+   * Vertical: rows stack top to bottom. Horizontal: rows sit side by side as equal-width columns.
+   */
+  rowsDirection?: ('vertical' | 'horizontal') | null;
+  /**
+   * Open a row to add items and set its own direction. On mobile, rows and items always stack.
+   */
+  rows: {
+    /**
+     * Horizontal: items side by side. Vertical: items stacked.
+     */
+    direction?: ('horizontal' | 'vertical') | null;
+    align?: ('left' | 'center' | 'right') | null;
+    /**
+     * Add any blocks. Each one is a cell in this row. Use a "Column" to group several blocks or to set a fixed width.
+     */
+    items: (
+      | ContentBlock
+      | MediaContentBlock
+      | MediaBlock
+      | CallToActionBlock
+      | FormBlock
+      | ArchiveBlock
+      | ColumnBlock
+      | RowBlock
+    )[];
+    id?: string | null;
+  }[];
+  width?: ('contained' | 'full') | null;
+  padding?: ('none' | 'small' | 'medium' | 'large') | null;
+  gap?: ('none' | 'small' | 'medium' | 'large') | null;
+  verticalAlign?: ('top' | 'center' | 'bottom') | null;
+  backgroundColor?: ('brand' | 'navy' | 'white' | 'black' | 'gray' | 'green' | 'orange' | 'red' | 'custom') | null;
+  backgroundColorCustom?: string | null;
+  /**
+   * Optional. Leave empty to pick automatically based on the background.
+   */
+  textColor?: ('brand' | 'navy' | 'white' | 'black' | 'gray' | 'green' | 'orange' | 'red' | 'custom') | null;
+  textColorCustom?: string | null;
   id?: string | null;
   blockName?: string | null;
-  blockType: 'cta';
+  blockType: 'section';
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -560,16 +566,6 @@ export interface ContentBlock {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "MediaBlock".
- */
-export interface MediaBlock {
-  media: number | Media;
-  id?: string | null;
-  blockName?: string | null;
-  blockType: 'mediaBlock';
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "MediaContentBlock".
  */
 export interface MediaContentBlock {
@@ -621,10 +617,20 @@ export interface MediaContentBlock {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "ArchiveBlock".
+ * via the `definition` "MediaBlock".
  */
-export interface ArchiveBlock {
-  introContent?: {
+export interface MediaBlock {
+  media: number | Media;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'mediaBlock';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "CallToActionBlock".
+ */
+export interface CallToActionBlock {
+  richText?: {
     root: {
       type: string;
       children: {
@@ -639,19 +645,38 @@ export interface ArchiveBlock {
     };
     [k: string]: unknown;
   } | null;
-  populateBy?: ('collection' | 'selection') | null;
-  relationTo?: 'posts' | null;
-  categories?: (number | Category)[] | null;
-  limit?: number | null;
-  selectedDocs?:
+  links?:
     | {
-        relationTo: 'posts';
-        value: number | Post;
+        link: {
+          type?: ('reference' | 'custom') | null;
+          newTab?: boolean | null;
+          reference?:
+            | ({
+                relationTo: 'pages';
+                value: number | Page;
+              } | null)
+            | ({
+                relationTo: 'posts';
+                value: number | Post;
+              } | null);
+          url?: string | null;
+          label: string;
+          /**
+           * Choose how the link should be rendered.
+           */
+          appearance?: ('default' | 'outline') | null;
+          /**
+           * Optional. Leave empty to use the theme color.
+           */
+          color?: ('brand' | 'navy' | 'white' | 'black' | 'gray' | 'green' | 'orange' | 'red' | 'custom') | null;
+          colorCustom?: string | null;
+        };
+        id?: string | null;
       }[]
     | null;
   id?: string | null;
   blockName?: string | null;
-  blockType: 'archive';
+  blockType: 'cta';
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -841,6 +866,104 @@ export interface Form {
         id?: string | null;
       }[]
     | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ArchiveBlock".
+ */
+export interface ArchiveBlock {
+  introContent?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  populateBy?: ('collection' | 'selection') | null;
+  relationTo?: 'posts' | null;
+  categories?: (number | Category)[] | null;
+  limit?: number | null;
+  selectedDocs?:
+    | {
+        relationTo: 'posts';
+        value: number | Post;
+      }[]
+    | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'archive';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ColumnBlock".
+ */
+export interface ColumnBlock {
+  /**
+   * Horizontal row: "Auto" shares the space left by fixed widths. Vertical row: how wide this column is.
+   */
+  width?: ('auto' | 'oneQuarter' | 'oneThird' | 'half' | 'twoThirds' | 'threeQuarters') | null;
+  blocks?: (ContentBlock | MediaContentBlock | MediaBlock | CallToActionBlock | FormBlock | ArchiveBlock)[] | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'column';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "RowBlock".
+ */
+export interface RowBlock {
+  /**
+   * Horizontal: items side by side. Vertical: items stacked.
+   */
+  direction?: ('horizontal' | 'vertical') | null;
+  align?: ('left' | 'center' | 'right') | null;
+  /**
+   * Add any blocks. Each one is a cell in this row. Use a "Column" to group several blocks or to set a fixed width.
+   */
+  items: (ContentBlock | MediaContentBlock | MediaBlock | CallToActionBlock | FormBlock | ArchiveBlock | ColumnBlock)[];
+  gap?: ('none' | 'small' | 'medium' | 'large') | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'row';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ReusableSectionBlock".
+ */
+export interface ReusableSectionBlock {
+  /**
+   * Pick a section from "Reusable Sections". Changes to it show on every page that uses it.
+   */
+  section: number | Section;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'reusableSection';
+}
+/**
+ * Build a section once and reuse it on any page with the "Reusable Section" block.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "sections".
+ */
+export interface Section {
+  id: number;
+  /**
+   * Only shown in the admin, e.g. "About Sankey" or "Contact CTA".
+   */
+  title: string;
+  layout: (
+    SectionBlock | ContentBlock | MediaContentBlock | MediaBlock | CallToActionBlock | FormBlock | ArchiveBlock
+  )[];
   updatedAt: string;
   createdAt: string;
 }
@@ -1043,6 +1166,10 @@ export interface PayloadLockedDocument {
         value: number | Post;
       } | null)
     | ({
+        relationTo: 'sections';
+        value: number | Section;
+      } | null)
+    | ({
         relationTo: 'media';
         value: number | Media;
       } | null)
@@ -1151,6 +1278,8 @@ export interface PagesSelect<T extends boolean = true> {
   layout?:
     | T
     | {
+        section?: T | SectionBlockSelect<T>;
+        reusableSection?: T | ReusableSectionBlockSelect<T>;
         cta?: T | CallToActionBlockSelect<T>;
         content?: T | ContentBlockSelect<T>;
         mediaBlock?: T | MediaBlockSelect<T>;
@@ -1174,27 +1303,37 @@ export interface PagesSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "CallToActionBlock_select".
+ * via the `definition` "SectionBlock_select".
  */
-export interface CallToActionBlockSelect<T extends boolean = true> {
-  richText?: T;
-  links?:
+export interface SectionBlockSelect<T extends boolean = true> {
+  rowsDirection?: T;
+  rows?:
     | T
     | {
-        link?:
+        direction?: T;
+        align?: T;
+        items?:
           | T
           | {
-              type?: T;
-              newTab?: T;
-              reference?: T;
-              url?: T;
-              label?: T;
-              appearance?: T;
-              color?: T;
-              colorCustom?: T;
+              content?: T | ContentBlockSelect<T>;
+              mediaContent?: T | MediaContentBlockSelect<T>;
+              mediaBlock?: T | MediaBlockSelect<T>;
+              cta?: T | CallToActionBlockSelect<T>;
+              formBlock?: T | FormBlockSelect<T>;
+              archive?: T | ArchiveBlockSelect<T>;
+              column?: T | ColumnBlockSelect<T>;
+              row?: T | RowBlockSelect<T>;
             };
         id?: T;
       };
+  width?: T;
+  padding?: T;
+  gap?: T;
+  verticalAlign?: T;
+  backgroundColor?: T;
+  backgroundColorCustom?: T;
+  textColor?: T;
+  textColorCustom?: T;
   id?: T;
   blockName?: T;
 }
@@ -1228,15 +1367,6 @@ export interface ContentBlockSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "MediaBlock_select".
- */
-export interface MediaBlockSelect<T extends boolean = true> {
-  media?: T;
-  id?: T;
-  blockName?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "MediaContentBlock_select".
  */
 export interface MediaContentBlockSelect<T extends boolean = true> {
@@ -1261,6 +1391,52 @@ export interface MediaContentBlockSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "MediaBlock_select".
+ */
+export interface MediaBlockSelect<T extends boolean = true> {
+  media?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "CallToActionBlock_select".
+ */
+export interface CallToActionBlockSelect<T extends boolean = true> {
+  richText?: T;
+  links?:
+    | T
+    | {
+        link?:
+          | T
+          | {
+              type?: T;
+              newTab?: T;
+              reference?: T;
+              url?: T;
+              label?: T;
+              appearance?: T;
+              color?: T;
+              colorCustom?: T;
+            };
+        id?: T;
+      };
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "FormBlock_select".
+ */
+export interface FormBlockSelect<T extends boolean = true> {
+  form?: T;
+  enableIntro?: T;
+  introContent?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "ArchiveBlock_select".
  */
 export interface ArchiveBlockSelect<T extends boolean = true> {
@@ -1275,12 +1451,51 @@ export interface ArchiveBlockSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "FormBlock_select".
+ * via the `definition` "ColumnBlock_select".
  */
-export interface FormBlockSelect<T extends boolean = true> {
-  form?: T;
-  enableIntro?: T;
-  introContent?: T;
+export interface ColumnBlockSelect<T extends boolean = true> {
+  width?: T;
+  blocks?:
+    | T
+    | {
+        content?: T | ContentBlockSelect<T>;
+        mediaContent?: T | MediaContentBlockSelect<T>;
+        mediaBlock?: T | MediaBlockSelect<T>;
+        cta?: T | CallToActionBlockSelect<T>;
+        formBlock?: T | FormBlockSelect<T>;
+        archive?: T | ArchiveBlockSelect<T>;
+      };
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "RowBlock_select".
+ */
+export interface RowBlockSelect<T extends boolean = true> {
+  direction?: T;
+  align?: T;
+  items?:
+    | T
+    | {
+        content?: T | ContentBlockSelect<T>;
+        mediaContent?: T | MediaContentBlockSelect<T>;
+        mediaBlock?: T | MediaBlockSelect<T>;
+        cta?: T | CallToActionBlockSelect<T>;
+        formBlock?: T | FormBlockSelect<T>;
+        archive?: T | ArchiveBlockSelect<T>;
+        column?: T | ColumnBlockSelect<T>;
+      };
+  gap?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ReusableSectionBlock_select".
+ */
+export interface ReusableSectionBlockSelect<T extends boolean = true> {
+  section?: T;
   id?: T;
   blockName?: T;
 }
@@ -1314,6 +1529,26 @@ export interface PostsSelect<T extends boolean = true> {
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "sections_select".
+ */
+export interface SectionsSelect<T extends boolean = true> {
+  title?: T;
+  layout?:
+    | T
+    | {
+        section?: T | SectionBlockSelect<T>;
+        content?: T | ContentBlockSelect<T>;
+        mediaContent?: T | MediaContentBlockSelect<T>;
+        mediaBlock?: T | MediaBlockSelect<T>;
+        cta?: T | CallToActionBlockSelect<T>;
+        formBlock?: T | FormBlockSelect<T>;
+        archive?: T | ArchiveBlockSelect<T>;
+      };
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
