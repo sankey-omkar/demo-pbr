@@ -5,9 +5,12 @@ import {
   HeadingFeature,
   InlineToolbarFeature,
   lexicalEditor,
+  TextStateFeature,
 } from '@payloadcms/richtext-lexical'
 
+import { colorField } from '@/fields/colorField'
 import { linkGroup } from '@/fields/linkGroup'
+import { textColorState } from '@/utilities/colors'
 
 export const hero: Field = {
   name: 'hero',
@@ -46,6 +49,7 @@ export const hero: Field = {
           return [
             ...rootFeatures,
             HeadingFeature({ enabledHeadingSizes: ['h1', 'h2', 'h3', 'h4'] }),
+            TextStateFeature({ state: textColorState }),
             FixedToolbarFeature(),
             InlineToolbarFeature(),
           ]
@@ -65,8 +69,13 @@ export const hero: Field = {
         condition: (_, { type } = {}) => ['highImpact', 'mediumImpact'].includes(type),
       },
       relationTo: 'media',
-      required: true,
     },
+    ...colorField({
+      name: 'backgroundColor',
+      label: 'Background color',
+      description:
+        'Optional. Without an image it fills the hero; with an image it is shown as a semi-transparent overlay.',
+    }),
   ],
   label: false,
 }

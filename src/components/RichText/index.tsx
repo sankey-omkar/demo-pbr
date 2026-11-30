@@ -21,6 +21,7 @@ import type {
 import { BannerBlock } from '@/blocks/Banner/Component'
 import { CallToActionBlock } from '@/blocks/CallToAction/Component'
 import { cn } from '@/utilities/ui'
+import { textColorState } from '@/utilities/colors'
 
 type NodeTypes =
   | DefaultNodeTypes
@@ -38,6 +39,16 @@ const internalDocToHref = ({ linkNode }: { linkNode: SerializedLinkNode }) => {
 const jsxConverters: JSXConvertersFunction<NodeTypes> = ({ defaultConverters }) => ({
   ...defaultConverters,
   ...LinkJSXConverter({ internalDocToHref }),
+  // Applies text colors chosen with the TextStateFeature (stored on the node as `$.color`)
+  text: (args) => {
+    const defaultText = defaultConverters.text
+    const rendered = typeof defaultText === 'function' ? defaultText(args) : args.node.text
+
+    const colorKey = (args.node as { $?: { color?: string } }).$?.color
+    const css = colorKey ? textColorState.color[colorKey]?.css : undefined
+
+    return css ? <span style={css}>{rendered}</span> : rendered
+  },
   blocks: {
     banner: ({ node }) => <BannerBlock className="col-start-2 mb-4" {...node.fields} />,
     mediaBlock: ({ node }) => (

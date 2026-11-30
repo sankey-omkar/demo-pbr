@@ -1,0 +1,23 @@
+// Admin-only styles. These do NOT affect the public site.
+
+// Text colors from the rich text color picker are applied in the editor as inline styles
+// with a `data-color` attribute. Very dark colors are unreadable on the dark admin theme
+// (and white on the light theme), so we swap them for a readable color here — the site
+// still renders the real color. A dashed underline shows the text has a color applied.
+
+html[data-theme='dark'] {
+  [data-color='text-black'],
+  [data-color='text-navy'] {
+    color: #e5e5e5 !important;
+    text-decoration: underline dashed rgba(229, 229, 229, 0.5);
+    text-underline-offset: 4px;
+  }
+}
+
+html[data-theme='light'] {
+  [data-color='text-white'] {
+    color: #333333 !important;
+    text-decoration: underline dashed rgba(51, 51, 51, 0.5);
+    text-underline-offset: 4px;
+  }
+}

@@ -1,4 +1,5 @@
 import { Button, type ButtonProps } from '@/components/ui/button'
+import { readableTextColor, resolveColor } from '@/utilities/colors'
 import { cn } from '@/utilities/ui'
 import Link from 'next/link'
 import React from 'react'
@@ -9,6 +10,8 @@ type CMSLinkType = {
   appearance?: 'inline' | ButtonProps['variant']
   children?: React.ReactNode
   className?: string
+  color?: string | null
+  colorCustom?: string | null
   label?: string | null
   newTab?: boolean | null
   reference?: {
@@ -26,6 +29,8 @@ export const CMSLink: React.FC<CMSLinkType> = (props) => {
     appearance = 'inline',
     children,
     className,
+    color,
+    colorCustom,
     label,
     newTab,
     reference,
@@ -55,9 +60,28 @@ export const CMSLink: React.FC<CMSLinkType> = (props) => {
     )
   }
 
+  // Optional custom button color picked in the admin
+  const buttonColor = resolveColor(color, colorCustom)
+  let colorStyle: React.CSSProperties | undefined
+  if (buttonColor) {
+    if (appearance === 'link') {
+      // Plain text link (e.g. header nav): only the text is colored
+      colorStyle = { color: buttonColor }
+    } else if (appearance === 'outline') {
+      colorStyle = { borderColor: buttonColor, color: buttonColor, backgroundColor: 'transparent' }
+    } else {
+      colorStyle = { backgroundColor: buttonColor, color: readableTextColor(buttonColor) }
+    }
+  }
+
   return (
-    <Button asChild className={className} size={size} variant={appearance}>
-      <Link className={cn(className)} href={href || url || ''} {...newTabProps}>
+    <Button
+      asChild
+      className={cn(className, { 'hover:opacity-90': buttonColor })}
+      size={size}
+      variant={appearance}
+    >
+      <Link className={cn(className)} href={href || url || ''} style={colorStyle} {...newTabProps}>
         {label && label}
         {children && children}
       </Link>

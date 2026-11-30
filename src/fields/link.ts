@@ -1,6 +1,7 @@
 import type { Field, GroupField } from 'payload'
 
 import deepMerge from '@/utilities/deepMerge'
+import { colorField } from './colorField'
 
 export type LinkAppearances = 'default' | 'outline'
 
@@ -133,6 +134,14 @@ export const link: LinkType = ({ appearances, disableLabel = false, overrides = 
       defaultValue: 'default',
       options: appearanceOptionsToUse,
     })
+
+    linkResult.fields.push(
+      ...colorField({
+        name: 'color',
+        label: 'Button color',
+        description: 'Optional. Leave empty to use the theme color.',
+      }),
+    )
   }
 
   return deepMerge(linkResult, overrides)

@@ -13,8 +13,10 @@ export const HeaderNav: React.FC<{ data: HeaderType }> = ({ data }) => {
 
   return (
     <nav className="flex gap-3 items-center">
-      {navItems.map(({ link }, i) => {
-        return <CMSLink key={i} {...link} appearance="link" />
+      {navItems.map(({ link, color, colorCustom }, i) => {
+        return (
+          <CMSLink key={i} {...link} appearance="link" color={color} colorCustom={colorCustom} />
+        )
       })}
       <Link href="/search">
         <span className="sr-only">Search</span>
